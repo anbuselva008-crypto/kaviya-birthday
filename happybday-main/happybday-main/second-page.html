@@ -1,0 +1,311 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xml:lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBD love</title>	    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link type="text/css" rel="stylesheet" href="./file/default.css">
+    <script type="text/javascript" src="./file/jquery.min.js"></script>
+    <script type="text/javascript" src="./file/jscex.min.js"></script>
+    <script type="text/javascript" src="./file/jscex-parser.js"></script>
+    <script type="text/javascript" src="./file/jscex-jit.js"></script>
+    <script type="text/javascript" src="./file/jscex-builderbase.min.js"></script>
+    <script type="text/javascript" src="./file/jscex-async.min.js"></script>
+    <script type="text/javascript" src="./file/jscex-async-powerpack.min.js"></script>
+    <script type="text/javascript" src="./file/functions.js" charset="utf-8"></script>
+    <script type="text/javascript" src="./file/love.js" charset="utf-8"></script>
+</head>
+<body>
+    <div id="night-sky"></div>
+    <div id="moon-glow"></div>
+
+    <div id="main">
+        <audio autoplay="autoplay" id="myAudio" loop>
+            <source src="aud.mp3" type="audio/mp3" />
+        </audio>
+        <div id="wrap">
+            <div id="text" class="glass-letter-card" style="display:none;">
+                <div id="code">
+                    <span class="say title-line">Happy Birthday Kaviya 💖</span><br>
+                    <span class="say">To someone very <span class="accent">special</span></span><br>
+                    <span class="say">You came into my life in a way I never expected</span><br>
+                    <span class="say">What we had will always <span class="accent">matter to me</span></span><br>
+                    <span class="say">Some stories don’t end… they just pause</span><br>
+                    <span class="say">I truly wish you <span class="accent">happiness</span>, <span class="accent">peace</span>, and <span class="accent">success</span> always</span><br>
+                </div>
+            </div>
+
+            <div id="tree-container">
+                <canvas id="canvas" width="800" height="600"></canvas>
+                <div id="tree-bloom-effects"></div>
+            </div>
+
+            <!-- New Eye Section -->
+            <div class="eye-memory-section" style="display:none;" id="eye-section">
+                <div class="eye-halo"></div>
+                <div class="eye-sparkles">
+                    <div class="e-sparkle" style="left:10%; top:20%; animation-delay:0s; animation-duration:11s;"></div>
+                    <div class="e-sparkle heart" style="left:80%; top:30%; animation-delay:2s; animation-duration:14s;">❤️</div>
+                    <div class="e-sparkle" style="left:20%; top:70%; animation-delay:1s; animation-duration:12s;"></div>
+                    <div class="e-sparkle heart" style="left:85%; top:60%; animation-delay:4s; animation-duration:15s;">❤️</div>
+                    <div class="e-sparkle" style="left:5%; top:50%; animation-delay:3s; animation-duration:10s;"></div>
+                    <div class="e-sparkle" style="left:90%; top:80%; animation-delay:5s; animation-duration:13s;"></div>
+                    <div class="e-sparkle" style="left:30%; top:10%; animation-delay:6s; animation-duration:16s;"></div>
+                    <div class="e-sparkle heart" style="left:40%; top:80%; animation-delay:7s; animation-duration:14s;">❤️</div>
+                    <div class="e-sparkle" style="left:70%; top:10%; animation-delay:8s; animation-duration:12s;"></div>
+                    <div class="e-sparkle" style="left:60%; top:90%; animation-delay:9s; animation-duration:15s;"></div>
+                    <div class="e-sparkle heart" style="left:50%; top:40%; animation-delay:2s; animation-duration:10s;">❤️</div>
+                    <div class="e-sparkle" style="left:80%; top:80%; animation-delay:4s; animation-duration:16s;"></div>
+                </div>
+                <div class="eye-card">
+                    <div class="eye-reflection-sweep"></div>
+                    <img src="../../images/eye.jpeg" alt="The eyes that started everything">
+                </div>
+                <div class="eye-quote-section">
+                    <div class="eye-quote">The eyes that made me fall for you 💖
+                        <div class="e-sparkle heart" style="left:-10%; top:0; animation-delay:1s; animation-duration:12s;">❤️</div>
+                        <div class="e-sparkle heart" style="left:110%; top:50%; animation-delay:3s; animation-duration:14s;">❤️</div>
+                        <div class="e-sparkle heart" style="left:50%; top:-50%; animation-delay:5s; animation-duration:10s;">❤️</div>
+                    </div>
+                    <div class="eye-caption">
+                        Before every memory,<br>there was a single glance.
+                        <br><br>
+                        <span class="sub-caption">And somehow...<br>that glance changed everything. ✨</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section-divider" style="display:none;" class="premium-divider">
+                ♡ ───── ✦ ───── ♡
+            </div>
+
+            <div id="clock-box" class="glass-countdown-card" style="display:none;">
+                <div id="luckier-line">My world got Very Much luckier since…</div>
+                <div id="clock"></div>
+            </div>
+
+            <div id="nav-btn-container" style="display:none;">
+                <button id="continue-btn" onclick="startTransition()">Continue ♡</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="page-overlay"></div>
+
+    <script>
+    // Create night sky particles
+    function createParticles() {
+        const sky = document.getElementById('night-sky');
+        for(let i=0; i<80; i++) {
+            let p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.top = Math.random() * 100 + 'vh';
+            p.style.animationDuration = (Math.random() * 7 + 8) + 's';
+            p.style.animationDelay = (Math.random() * 5) + 's';
+            p.style.opacity = Math.random() * 0.2 + 0.1;
+            sky.appendChild(p);
+        }
+    }
+    createParticles();
+
+    // Override timeElapse for premium HTML output
+    window.timeElapse = function(date) {
+        var current = Date();
+        var seconds = (Date.parse(current) - Date.parse(date)) / 1000;
+        var days = Math.floor(seconds / (3600 * 24));
+        seconds = seconds % (3600 * 24);
+        var hours = Math.floor(seconds / 3600);
+        if (hours < 10) { hours = "0" + hours; }
+        seconds = seconds % 3600;
+        var minutes = Math.floor(seconds / 60);
+        if (minutes < 10) { minutes = "0" + minutes; }
+        seconds = seconds % 60;
+        if (seconds < 10) { seconds = "0" + seconds; }
+        
+        var result = `
+            <div class="time-block"><span class="digit">${days}</span><span class="label">Days</span></div>
+            <div class="time-block"><span class="digit">${hours}</span><span class="label">Hours</span></div>
+            <div class="time-block"><span class="digit">${minutes}</span><span class="label">Minutes</span></div>
+            <div class="time-block"><span class="digit">${seconds}</span><span class="label">Seconds</span></div>
+        `;
+        $("#clock").html(result);
+    };
+
+    function triggerTreeBloom() {
+        var bloom = document.getElementById('tree-bloom-effects');
+        bloom.classList.add('active');
+        // Pulse tree container
+        $('#tree-container').addClass('pulse-tree');
+    }
+
+    function startTransition() {
+        $("#continue-btn").addClass("glow-active");
+        $("#page-overlay").fadeIn(600); // Background darkens slightly
+        
+        // Spawn transition particles
+        for(let i=0; i<20; i++) {
+            let p = document.createElement('div');
+            p.className = 'transition-heart';
+            p.innerHTML = '❤️';
+            p.style.left = (Math.random() * 100) + 'vw';
+            p.style.top = '100vh';
+            p.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+            document.body.appendChild(p);
+        }
+
+        setTimeout(function() {
+            $("body").css("transition", "opacity 0.3s ease");
+            $("body").css("opacity", "0"); // Page soft fade
+            setTimeout(function() {
+                console.log("Navigating to third-page.html...");
+                window.location.href = 'third-page.html';
+            }, 300);
+        }, 600);
+    }
+
+    (function() {
+        var canvas = $('#canvas');
+        if (!canvas[0].getContext) {
+            $("#error").show();
+            return false;
+        }
+
+        var width = canvas.width();
+        var height = canvas.height();        
+        canvas.attr("width", width);
+        canvas.attr("height", height);
+
+        var opts = {
+            seed: { x: width / 2 - 20, color: "rgb(255, 120, 150)", scale: 2 },
+            branch: [
+                [width/2, height, width/2, height-150, width/2, height-180, 30, 100, [
+                    [width/2, height-150, width/2-60, height-230, width/2-100, height-250, 13, 100, [
+                        [width/2-60, height-220, width/2-60, height-225, width/2-90, height-240, 2, 40]
+                    ]],
+                    [width/2+10, height-180, width/2+50, height-250, width/2+120, height-260, 12, 100, [
+                        [width/2+30, height-220, width/2+80, height-220, width/2+90, height-210, 3, 80]
+                    ]],
+                    [width/2, height-300, width/2, height-320, width/2-5, height-350, 3, 40],
+                    [width/2+5, height-230, width/2-100, height-320, width/2-160, height-320, 9, 80, [
+                        [width/2-90, height-290, width/2-120, height-310, width/2-130, height-350, 2, 40],
+                        [width/2-40, height-250, width/2-80, height-270, width/2-110, height-260, 4, 60]
+                    ]],
+                    [width/2+5, height-260, width/2+50, height-340, width/2+100, height-360, 6, 100, [
+                        [width/2+40, height-300, width/2+80, height-310, width/2+90, height-315, 2, 80]
+                    ]]
+                ]] 
+            ],
+            bloom: { num: 700, width: width, height: height },
+            footer: { width: width, height: 5, speed: 10 }
+        }
+
+        var tree = new Tree(canvas[0], width, height, opts);
+        var seed = tree.seed;
+        var hold = 1;
+
+        canvas.click(function(e) {
+            var audio = document.getElementById("myAudio");
+            audio.play().catch(e => console.log("Audio play prevented"));
+            var offset = canvas.offset(), x, y;
+            x = e.pageX - offset.left;
+            y = e.pageY - offset.top;
+            if (seed.hover(x, y)) {
+                hold = 0; 
+                canvas.unbind("click");
+                canvas.unbind("mousemove");
+                canvas.removeClass('hand');
+            }
+        }).mousemove(function(e) {
+            var offset = canvas.offset(), x, y;
+            x = e.pageX - offset.left;
+            y = e.pageY - offset.top;
+            canvas.toggleClass('hand', seed.hover(x, y));
+        });
+
+        var seedAnimate = eval(Jscex.compile("async", function () {
+            seed.draw();
+            while (hold) {
+                $await(Jscex.Async.sleep(10));
+            }
+            while (seed.canScale()) {
+                seed.scale(0.95);
+                $await(Jscex.Async.sleep(10));
+            }
+            while (seed.canMove()) {
+                seed.move(0, 2);
+                $await(Jscex.Async.sleep(10));
+            }
+        }));
+
+        var growAnimate = eval(Jscex.compile("async", function () {
+            do {
+                tree.grow();
+                $await(Jscex.Async.sleep(10));
+            } while (tree.canGrow());
+        }));
+
+        var flowAnimate = eval(Jscex.compile("async", function () {
+            do {
+                tree.flower(2);
+                $await(Jscex.Async.sleep(10));
+            } while (tree.canFlower());
+        }));
+
+        var runAsync = eval(Jscex.compile("async", function () {
+            // Wait for user to click seed
+            $await(seedAnimate());
+            
+            // 1. Better Letter Entrance
+            $("#text").fadeIn(1000); // Letter card softly appears
+            $("#code").show().typewriter(); // Lines type one-by-one (Title -> body)
+            
+            // Wait for typewriter to roughly finish (adjust based on length)
+            $await(Jscex.Async.sleep(7000));
+            
+            // 2. Tree grows
+            $await(growAnimate());
+            
+            // 3. Tree flower
+            $await(flowAnimate());
+            
+            // 4. Tree Completion Celebration
+            triggerTreeBloom();
+            $await(Jscex.Async.sleep(1200));
+            
+            // 5. Eye Reveal
+            $("#eye-section").show();
+            // Force reflow
+            $("#eye-section")[0].offsetHeight;
+            $("#eye-section").addClass("active");
+            $await(Jscex.Async.sleep(1600)); // wait for 1.6s animation
+            
+            $await(Jscex.Async.sleep(600)); // 600ms delay after quote reveal finishes
+
+            // 6. Countdown Card appears
+            var together = new Date();
+            together.setFullYear(2025, 8, 6); 
+            together.setHours(10);
+            together.setMinutes(0);
+            together.setSeconds(0);
+            together.setMilliseconds(0);
+
+            $("#section-divider").fadeIn(1000);
+            $("#clock-box").fadeIn(1000);
+            setInterval(function () {
+                timeElapse(together);
+            }, 1000);
+            timeElapse(together); // call immediately once
+
+            $await(Jscex.Async.sleep(1500));
+            
+            // 7. Continue Button appears
+            $("#nav-btn-container").fadeIn(1000);
+        }));
+
+        runAsync().start();
+    })();
+    </script>
+</body>
+</html>

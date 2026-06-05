@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Day</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background Audio -->
+    <audio id="bgMusic" loop>
+        <source src="https://assets.mixkit.co/music/preview/mixkit-beautiful-dream-493.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="particles" id="particles"></div>
+    <div class="container">
+        <div class="glass-card">
+            <div class="left-side">
+                <div class="polaroid">
+                    <div class="image-wrapper">
+                        <img src="images/kaviya.jpeg" alt="Kaviya">
+                        <div class="teddy-icon">🧸</div>
+                    </div>
+                    <div class="ribbon">🎀</div>
+                    <p class="caption">A memory that matters 💗</p>
+                </div>
+            </div>
+            
+            <div class="right-side">
+                <h1 class="title">A Special Word Awaits 💖</h1>
+                <p class="subtitle">Hint: It's the nickname I always call you 🌸</p>
+
+                <div class="input-wrapper">
+                    <input
+                        type="password"
+                        id="nicknameInput"
+                        class="nickname-input"
+                        placeholder="Enter your nickname 💖"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <span class="input-icon">💗</span>
+                </div>
+
+                <p class="success-msg" id="successMsg"></p>
+                <p class="error-msg" id="errorMsg">That's not the word I'm looking for 💕</p>
+
+                <button class="unlock-btn" id="unlockBtn">Unlock Memories ✨</button>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Tree 💖</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════ BASE ══ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:linear-gradient(160deg,#fdf0fb 0%,#f5d9ef 30%,#ece3f8 65%,#fce4ee 100%);
+  font-family:'Poppins',sans-serif;
+  color:#5a3e5a;
+  overflow-x:hidden;
+}
+
+/* ═══════════════════════ PARTICLES ══ */
+#particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.pt{position:absolute;border-radius:50%;animation:ptFloat linear infinite;opacity:0}
+@keyframes ptFloat{
+  0%  {transform:translateY(110vh) scale(.4) rotate(0deg);opacity:0}
+  8%  {opacity:.8}
+  92% {opacity:.5}
+  100%{transform:translateY(-5vh)  scale(1.1) rotate(360deg);opacity:0}
+}
+
+/* ═══════════════════════ PAGE TITLE ══ */
+.page-title{
+  position:relative;z-index:10;
+  text-align:center;
+  padding:44px 20px 10px;
+  opacity:0;animation:fadeSlide .9s .2s ease both;
+}
+.page-title h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.5rem,3.8vw,2.55rem);
+  font-weight:600;color:#7b3f7b;
+  text-shadow:0 0 35px rgba(180,100,180,.28),0 2px 8px rgba(0,0,0,.07);
+  letter-spacing:.02em;
+}
+.page-title .sub{
+  font-size:.88rem;color:#b08ab0;margin-top:5px;font-weight:300;
+}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════ TREE WRAPPER ══ */
+.tree-wrap{
+  position:relative;z-index:5;
+  width:95%;max-width:1240px;
+  margin:0 auto;
+}
+
+/* SVG tree — drawn stroke-by-stroke on load */
+.tree-svg{width:100%;height:auto;display:block;overflow:visible}
+
+/* Cinematic branch draw-in with depth styling */
+.branch-draw{
+  fill:none;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-dasharray:3000;
+  stroke-dashoffset:3000;
+  filter:url(#shadow); /* drop shadow for depth */
+}
+
+/* Trunk is darker, branches are slightly lighter */
+.trunk-path {
+  stroke:#251512;
+}
+.branch-path {
+  stroke:#422b27;
+}
+
+@keyframes drawBranch{to{stroke-dashoffset:0}}
+
+/* Leaf styling with active state */
+.leaf{fill:#74c074}
+.heart-deco{fill:#e0507a}
+.heart-glow{fill:#ff80a8;filter:url(#hglow)}
+
+.m-leaf {
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+.m-leaf.leaf-active {
+  opacity: 1;
+  transform: scale(var(--s, 1));
+  animation: leafRustle var(--d, 8s) var(--delay, 0s) ease-in-out infinite alternate;
+}
+@keyframes leafRustle {
+  0% { transform: scale(var(--s, 1)) rotate(-8deg); }
+  100% { transform: scale(var(--s, 1)) rotate(8deg) translateY(-2px); }
+}
+
+/* Glowing heart buds at branch endpoints */
+.heart-bud {
+  opacity: 0;
+  transform: scale(0);
+  transform-origin: center;
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.heart-bud.bud-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ═══════════════════════ CENTER GLOW TEXT ══ */
+.center-label{
+  position:absolute;
+  left:50%;top:38.2%;                 /* sits exactly in the center pocket */
+  transform:translate(-50%,-50%);
+  text-align:center;
+  width:clamp(200px,28vw,320px);
+  opacity:0;transition:opacity 1.6s ease;
+  pointer-events:none;z-index:8;
+}
+.center-label .gl-main{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(22px,3vw,32px);
+  font-weight:700;color:#8f3674;
+  text-shadow:0 0 20px rgba(255,150,200,.35), 0 2px 5px rgba(0,0,0,0.05);
+  line-height:1.35;
+}
+.center-label .gl-sub{
+  font-size:clamp(9px,1.2vw,13px);color:#b06fa2;
+  font-weight:400;margin-top:6px;line-height:1.5;
+  letter-spacing: 0.01em;
+}
+
+/* ═══════════════════════ PHOTO FRAMES ══ */
+.mem-frame{
+  position:absolute;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  opacity:0;
+  transform:translate(-50%, 18px) scale(.8);
+  transition:opacity .85s ease,transform .85s ease;
+  cursor:pointer;z-index:6;
+}
+.mem-frame.visible{opacity:1;transform:translate(-50%, 0) scale(1)}
+
+/* Hanging string */
+.mem-string{
+  width:2px;height:24px;
+  background:#7a6a6a;
+  opacity:0.85;
+}
+
+/* Polaroid frame with glassmorphism */
+.photo-wrap{
+  background:rgba(255,255,255,0.72);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,0.5);
+  padding:8px 8px 34px;
+  border-radius:4px;
+  box-shadow:
+    0 4px 10px rgba(0,0,0,.08),
+    0 12px 30px rgba(110,50,110,.08),
+    inset 0 1px 0 rgba(255,255,255,0.4);
+  transform:rotate(var(--rot,0deg));
+  transform-origin:top center;
+  transition:transform .35s ease,box-shadow .35s ease;
+  position:relative;overflow:hidden;
+}
+/* Glass highlight strip */
+.photo-wrap::after{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:38%;
+  background:linear-gradient(to bottom,rgba(255,255,255,.25),transparent);
+  pointer-events:none;
+}
+.photo-wrap img{
+  display:block;width:100%;height:100%;
+  object-fit:cover;border-radius:1px;
+}
+.caption{
+  position:absolute;bottom:7px;left:0;right:0;
+  text-align:center;
+  font-size:clamp(11px,1.1vw,13.5px);
+  font-family:'Playfair Display',serif;
+  font-weight:500;
+  color:#7a5477;
+  line-height:1.25;padding:0 5px;
+  transition:color .3s;
+}
+
+/* Hover */
+.mem-frame:hover .photo-wrap{
+  transform:scale(1.06) rotate(calc(var(--rot,0deg) * 0.5));
+  box-shadow:
+    0 8px 20px rgba(0,0,0,.12),
+    0 20px 45px rgba(180,100,180,.22),
+    0 0 0 2px rgba(210,130,200,.45);
+}
+.mem-frame:hover .caption{color:#8b3080}
+
+/* Tooltip */
+.mem-tip{
+  position:absolute;bottom:calc(100% + 8px);left:50%;
+  transform:translateX(-50%);
+  background:rgba(110,50,110,.9);
+  color:#fff;font-size:9.5px;white-space:nowrap;
+  padding:4px 10px;border-radius:10px;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s;font-family:'Poppins',sans-serif;
+  z-index:15;
+}
+.mem-frame:hover .mem-tip{opacity:1}
+
+/* ═══════════════════════ HERO MEMORY FRAME (kaviya4) ══ */
+.halo-container{
+  position:relative;
+  display:inline-block;
+}
+.halo-bg{
+  position:absolute;
+  inset:-45px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(230,180,60,0.18) 0%,rgba(230,180,60,0.06) 50%,transparent 70%);
+  pointer-events:none;
+  z-index:-1;
+  animation:haloPulse 4s ease-in-out infinite;
+}
+@keyframes haloPulse {
+  0%,100% {transform:scale(1);opacity:0.85}
+  50%     {transform:scale(1.08);opacity:1}
+}
+
+.mem-frame.special .photo-wrap{
+  box-shadow:
+    0 4px 12px rgba(0,0,0,.08),
+    0 12px 36px rgba(220,170,50,.22),
+    0 0 0 1.5px rgba(220,180,60,.4);
+  border:1px solid rgba(230,190,60,.35);
+}
+.mem-frame.special::after{
+  content:'✨';
+  position:absolute;top:20px;right:-10px;
+  font-size:14px;
+  animation:sparkle 2s ease-in-out infinite;
+  text-shadow:0 0 6px rgba(230,180,60,0.8);
+}
+@keyframes sparkle{
+  0%,100%{opacity:1;transform:scale(1) rotate(0deg)}
+  50%     {opacity:.6;transform:scale(1.25) rotate(15deg)}
+}
+.mem-frame.special:hover .photo-wrap{
+  box-shadow:
+    0 8px 24px rgba(0,0,0,.12),
+    0 22px 50px rgba(220,170,50,.35),
+    0 0 0 2.5px rgba(230,190,60,.6);
+}
+
+/* ═══════════════════════ FOOTER ══ */
+.footer-block{
+  position:relative;z-index:10;
+  text-align:center;padding:28px 20px 14px;
+}
+.footer-hearts{
+  position:relative;display:inline-block;
+  padding:28px 40px;
+}
+.footer-hearts::before,.footer-hearts::after{
+  content:'💗';position:absolute;font-size:18px;
+  animation:heartFloat 3s ease-in-out infinite;
+  opacity:.7;
+}
+.footer-hearts::before{top:0;left:0;animation-delay:0s}
+.footer-hearts::after{top:0;right:0;animation-delay:1.5s}
+@keyframes heartFloat{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%    {transform:translateY(-8px) scale(1.1)}
+}
+#tw-out{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(.98rem,2.3vw,1.35rem);
+  color:#7b3f7b;
+  line-height:1.95;
+  min-height:3.9em;
+  font-weight:600;
+  letter-spacing:0.02em;
+}
+
+#tw-out.typing::after {
+  content:' |';
+  animation:blink 0.8s step-end infinite;
+  font-weight:bold;
+}
+@keyframes blink {
+  50% { opacity:0 }
+}
+
+.ending-heart{
+  display:inline-block;
+  margin-left:6px;
+  animation:singlePulse 1.2s ease-in-out forwards;
+}
+@keyframes singlePulse {
+  0%   {transform:scale(0);opacity:0}
+  30%  {transform:scale(1.4);opacity:1}
+  60%  {transform:scale(0.9)}
+  100% {transform:scale(1);opacity:1}
+}
+
+.tagline{
+  font-size:clamp(.74rem,1.4vw,.88rem);color:#b08ab0;
+  font-weight:300;margin-top:9px;font-style:italic;line-height:1.7;
+}
+.btn-restart{
+  display:inline-block;margin:22px auto 44px;padding:11px 34px;
+  background:rgba(175,95,175,.1);
+  border:1px solid rgba(175,95,175,.32);
+  border-radius:30px;color:#7b3f7b;
+  font-family:'Poppins',sans-serif;font-size:.93rem;
+  text-decoration:none;transition:all .3s ease;
+}
+.btn-restart:hover{
+  background:rgba(175,95,175,.22);transform:translateY(-2px);
+  box-shadow:0 6px 22px rgba(175,95,175,.22);
+}
+
+/* Localized Footer Particles */
+.footer-particle {
+  position:absolute;
+  pointer-events:none;
+  opacity:0;
+  animation:fpFloat ease-in forwards;
+}
+@keyframes fpFloat {
+  0% { transform: translateY(30px) scale(0.4) rotate(0deg); opacity:0 }
+  20% { opacity: 0.6 }
+  80% { opacity: 0.4 }
+  100% { transform: translateY(-70px) scale(1) rotate(120deg); opacity:0 }
+}
+
+/* ═══════════════════════ RESPONSIVE ══ */
+@media(max-width:768px){
+  .photo-wrap{padding:5px 5px 22px}
+  .caption{font-size:6.5px}
+  .page-title h1{padding:0 8px}
+}
+</style>
+</head>
+<body>
+
+<!-- Particles -->
+<div id="particles"></div>
+
+<!-- Title -->
+<div class="page-title">
+  <h1>Some moments I'll always remember 💖</h1>
+  <p class="sub">Every branch holds a memory · Every memory holds a smile</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TREE SCENE — viewBox 0 0 1240 1120
+     Scale expanded ~85% of page width
+ ══════════════════════════════════════════════════════════ -->
+<div class="tree-wrap" id="treeWrap">
+
+  <svg class="tree-svg" viewBox="0 0 1240 1120"
+       xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <!-- Glow filter for special hearts -->
+      <filter id="hglow" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <!-- Heavy blur filter for faint background heart fill -->
+      <filter id="heavyBlur" x="-120%" y="-120%" width="340%" height="340%">
+        <feGaussianBlur stdDeviation="40" />
+      </filter>
+      <!-- Branch soft shadow for visual depth -->
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+        <feDropShadow dx="1" dy="4" stdDeviation="4" flood-color="#180c0a" flood-opacity="0.22"/>
+      </filter>
+    </defs>
+
+    <!-- Faint Translucent Blurred Heart behind Center Text -->
+    <g filter="url(#heavyBlur)" opacity="0.04" transform="translate(620,380) scale(5.2)">
+      <path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#e0507a" />
+    </g>
+
+    <!-- ══ ROOTS ══ -->
+    <path class="branch-draw trunk-path" stroke-width="16" d="M595,1060 C550,1048 498,1032 458,1015 C424,1000 395,980 374,956"/>
+    <path class="branch-draw trunk-path" stroke-width="16" d="M645,1060 C690,1048 742,1032 782,1015 C816,1000 845,980 866,956"/>
+    <path class="branch-draw trunk-path" stroke-width="10" d="M374,956 C346,938 322,916 305,888"/>
+    <path class="branch-draw trunk-path" stroke-width="10" d="M866,956 C894,938 918,916 935,888"/>
+
+    <!-- ══ TRUNK ══ thickness +15%, darker trunk class -->
+    <path id="branch-trunk-1" class="branch-draw trunk-path" stroke-width="30" d="M620,1115 C618,1005 610,890 604,800 C596,705 598,640 610,576"/>
+    <path id="branch-trunk-2" class="branch-draw trunk-path" stroke-width="30" d="M620,1115 C622,1005 630,890 636,800 C644,705 642,640 630,576"/>
+    <path id="branch-trunk-3" class="branch-draw trunk-path" stroke-width="22" d="M612,580 C608,558 602,532 596,505"/>
+    <path id="branch-trunk-4" class="branch-draw trunk-path" stroke-width="22" d="M628,580 C632,558 638,532 644,505"/>
+
+    <!-- ══ PHOTO BRANCHES (Upgraded & Mapped) ══ lighter branch paths -->
+    <path id="branch0" class="branch-draw branch-path" stroke-width="14" d="M608,820 C550,830 500,830 460,820"/>
+    <path id="branch1" class="branch-draw branch-path" stroke-width="15" d="M605,760 C500,760 340,720 240,680"/>
+    <path id="branch2" class="branch-draw branch-path" stroke-width="15" d="M635,760 C740,760 900,720 1000,680"/>
+    <path id="branch3" class="branch-draw branch-path" stroke-width="12" d="M450,480 C350,470 240,460 140,440"/>
+    <path id="branch4" class="branch-draw branch-path" stroke-width="12" d="M790,480 C890,470 1000,460 1100,440"/>
+    <path id="branch5" class="branch-draw branch-path" stroke-width="12" d="M520,540 C470,540 420,530 380,520"/>
+    <path id="branch6" class="branch-draw branch-path" stroke-width="12" d="M720,540 C770,540 820,530 860,520"/>
+    <path id="branch7" class="branch-draw branch-path" stroke-width="10" d="M400,360 C360,320 340,280 320,240"/>
+    <path id="branch8" class="branch-draw branch-path" stroke-width="10" d="M840,360 C880,320 900,280 920,240"/>
+    <path id="branch9" class="branch-draw branch-path" stroke-width="11" d="M620,420 C620,300 620,180 620,80"/>
+
+    <!-- ══ ORIGINAL SILHOUETTE BRANCHES (Foliage layers) ══ -->
+    <path class="branch-draw branch-path" stroke-width="18" d="M615,598 C575,555 515,500 455,448 C404,402 352,368 294,345"/>
+    <path class="branch-draw branch-path" stroke-width="14" d="M294,345 C258,328 220,310 186,288 C160,270 140,250 120,228"/>
+    <path class="branch-draw branch-path" stroke-width="18" d="M625,598 C665,555 725,500 785,448 C836,402 888,368 946,345"/>
+    <path class="branch-draw branch-path" stroke-width="14" d="M946,345 C982,328 1020,310 1054,288 C1080,270 1100,250 1120,228"/>
+    <path class="branch-draw branch-path" stroke-width="13" d="M508,470 C480,455 446,438 408,424 C378,412 344,405 310,402"/>
+    <path class="branch-draw branch-path" stroke-width="9"  d="M310,402 C282,396 256,389 234,380 C216,372 200,360 188,346"/>
+    <path class="branch-draw branch-path" stroke-width="6"  d="M234,380 C220,364 210,346 206,325"/>
+    <path class="branch-draw branch-path" stroke-width="13" d="M732,470 C760,455 794,438 832,424 C862,412 896,405 930,402"/>
+    <path class="branch-draw branch-path" stroke-width="9"  d="M930,402 C958,396 984,389 1006,380 C1024,372 1040,360 1052,346"/>
+    <path class="branch-draw branch-path" stroke-width="6"  d="M1006,380 C1020,364 1030,346 1034,325"/>
+    <path class="branch-draw branch-path" stroke-width="12" d="M395,365 C360,344 320,320 278,300 C252,286 222,276 195,270"/>
+    <path class="branch-draw branch-path" stroke-width="8"  d="M195,270 C170,263 146,254 128,238 C114,225 106,208 103,190"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M146,254 C134,240 126,222 126,203"/>
+    <path class="branch-draw branch-path" stroke-width="12" d="M845,365 C880,344 920,320 962,300 C988,286 1018,276 1045,270"/>
+    <path class="branch-draw branch-path" stroke-width="8"  d="M1045,270 C1070,263 1094,254 1112,238 C1126,225 1134,208 1137,190"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M1094,254 C1106,240 1114,222 1114,203"/>
+    <path class="branch-draw branch-path" stroke-width="10" d="M255,308 C225,284 192,256 165,224 C145,200 132,174 126,146"/>
+    <path class="branch-draw branch-path" stroke-width="6"  d="M165,224 C150,206 140,185 138,163"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M126,146 C120,126 116,104 120,82"/>
+    <path class="branch-draw branch-path" stroke-width="10" d="M985,308 C1015,284 1048,256 1075,224 C1095,200 1108,174 1114,146"/>
+    <path class="branch-draw branch-path" stroke-width="6"  d="M1075,224 C1090,206 1100,185 1102,163"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M1114,146 C1120,126 1124,104 1120,82"/>
+    <path class="branch-draw branch-path" stroke-width="9"  d="M175,244 C158,214 148,178 148,142 C148,118 156,96 164,74"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M164,74 C170,56 178,40 182,22"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M148,142 C133,128 120,110 118,90"/>
+    <path class="branch-draw branch-path" stroke-width="9"  d="M1065,244 C1082,214 1092,178 1092,142 C1092,118 1084,96 1076,74"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M1076,74 C1070,56 1062,40 1058,22"/>
+    <path class="branch-draw branch-path" stroke-width="5"  d="M1092,142 C1107,128 1120,110 1122,90"/>
+    <path class="branch-draw branch-path" stroke-width="11" d="M620,510 C620,468 620,424 620,382"/>
+    <path class="branch-draw branch-path" stroke-width="8"  d="M620,382 C618,348 613,312 608,278"/>
+    <path class="branch-draw branch-path" stroke-width="8"  d="M620,382 C622,348 627,312 632,278"/>
+    <path class="branch-draw branch-path" stroke-width="6"  d="M612,296 C596,268 580,240 570,208"/>
+    <path class="branch-draw branch-path" stroke-width="6"  d="M628,296 C644,268 660,240 670,208"/>
+    <path class="branch-draw branch-path" stroke-width="7"  d="M620,278 C618,248 616,218 618,186"/>
+
+    <!-- ══ ADDITIONAL TWIGS & EXTENSIONS (Filling Upper/Outer silhouette) ══ -->
+    <path class="branch-draw branch-path" stroke-width="7" d="M120,82 C100,70 85,55 70,40"/>
+    <path class="branch-draw branch-path" stroke-width="7" d="M1120,82 C1140,70 1155,55 1170,40"/>
+    <path class="branch-draw branch-path" stroke-width="6" d="M164,74 C150,55 130,40 110,25"/>
+    <path class="branch-draw branch-path" stroke-width="6" d="M1076,74 C1090,55 1110,40 1130,25"/>
+    <path class="branch-draw branch-path" stroke-width="8" d="M182,22 C190,10 210,0 230,-10"/>
+    <path class="branch-draw branch-path" stroke-width="8" d="M1058,22 C1050,10 1030,0 1010,-10"/>
+
+    <!-- ══ MEMORY LEAVES SYSTEM (+50% Density, non-photo overlapping) ══ -->
+    <g class="memory-leaves">
+      <!-- Soft Pink Hearts -->
+      <g transform="translate(180, 310)"><g class="m-leaf" style="--d: 7.5s; --delay: 0.2s; --s: 0.65;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(350, 480)"><g class="m-leaf" style="--d: 8.2s; --delay: 1.1s; --s: 0.75;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(1080, 320)"><g class="m-leaf" style="--d: 7.0s; --delay: 0.8s; --s: 0.7;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(900, 480)"><g class="m-leaf" style="--d: 8.5s; --delay: 0.5s; --s: 0.72;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(680, 260)"><g class="m-leaf" style="--d: 9.0s; --delay: 1.4s; --s: 0.8;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(560, 260)"><g class="m-leaf" style="--d: 7.8s; --delay: 0.3s; --s: 0.8;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(480, 1020)"><g class="m-leaf" style="--d: 8.8s; --delay: 1.7s; --s: 0.65;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(760, 1020)"><g class="m-leaf" style="--d: 9.2s; --delay: 0.9s; --s: 0.65;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(290, 150)"><g class="m-leaf" style="--d: 7.9s; --delay: 0.5s; --s: 0.62;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+      <g transform="translate(950, 150)"><g class="m-leaf" style="--d: 8.3s; --delay: 0.8s; --s: 0.62;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ffb6c1"/></g></g>
+
+      <!-- Rose Pink Hearts -->
+      <g transform="translate(260, 360)"><g class="m-leaf" style="--d: 6.8s; --delay: 0.9s; --s: 0.72;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(150, 470)"><g class="m-leaf" style="--d: 8.0s; --delay: 0.1s; --s: 0.68;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(980, 360)"><g class="m-leaf" style="--d: 7.2s; --delay: 1.5s; --s: 0.72;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(1090, 470)"><g class="m-leaf" style="--d: 8.4s; --delay: 0.6s; --s: 0.68;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(620, 200)"><g class="m-leaf" style="--d: 9.5s; --delay: 0.4s; --s: 0.85;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(410, 230)"><g class="m-leaf" style="--d: 7.1s; --delay: 1.1s; --s: 0.75;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(830, 230)"><g class="m-leaf" style="--d: 7.3s; --delay: 1.3s; --s: 0.75;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(70, 40)"><g class="m-leaf" style="--d: 6.5s; --delay: 0.2s; --s: 0.55;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+      <g transform="translate(1170, 40)"><g class="m-leaf" style="--d: 6.7s; --delay: 0.5s; --s: 0.55;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff69b4"/></g></g>
+
+      <!-- Pastel Magenta Hearts -->
+      <g transform="translate(310, 280)"><g class="m-leaf" style="--d: 8.8s; --delay: 0.4s; --s: 0.75;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+      <g transform="translate(420, 560)"><g class="m-leaf" style="--d: 7.4s; --delay: 1.3s; --s: 0.7;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+      <g transform="translate(930, 280)"><g class="m-leaf" style="--d: 8.8s; --delay: 0.7s; --s: 0.75;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+      <g transform="translate(820, 560)"><g class="m-leaf" style="--d: 7.6s; --delay: 0.2s; --s: 0.7;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+      <g transform="translate(620, 310)"><g class="m-leaf" style="--d: 9.8s; --delay: 1.0s; --s: 0.8;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+      <g transform="translate(200, 110)"><g class="m-leaf" style="--d: 8.1s; --delay: 1.6s; --s: 0.65;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+      <g transform="translate(1040, 110)"><g class="m-leaf" style="--d: 8.3s; --delay: 1.8s; --s: 0.65;"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#d28ac4"/></g></g>
+
+      <!-- Light Green Leaves -->
+      <g transform="translate(220, 260)"><g class="m-leaf" style="--d: 9.0s; --delay: 0.6s; --s: 0.72;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(-30)" fill="#a2dca2"/></g></g>
+      <g transform="translate(160, 180)"><g class="m-leaf" style="--d: 8.2s; --delay: 1.5s; --s: 0.65;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(-45)" fill="#a2dca2"/></g></g>
+      <g transform="translate(1020, 260)"><g class="m-leaf" style="--d: 9.2s; --delay: 0.3s; --s: 0.72;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(30)" fill="#a2dca2"/></g></g>
+      <g transform="translate(1080, 180)"><g class="m-leaf" style="--d: 8.0s; --delay: 1.1s; --s: 0.65;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(45)" fill="#a2dca2"/></g></g>
+      <g transform="translate(320, 390)"><g class="m-leaf" style="--d: 7.5s; --delay: 0.8s; --s: 0.72;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(-20)" fill="#a2dca2"/></g></g>
+      <g transform="translate(920, 390)"><g class="m-leaf" style="--d: 7.7s; --delay: 0.4s; --s: 0.72;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(20)" fill="#a2dca2"/></g></g>
+      <g transform="translate(540, 210)"><g class="m-leaf" style="--d: 8.5s; --delay: 1.2s; --s: 0.75;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(-35)" fill="#a2dca2"/></g></g>
+      <g transform="translate(700, 210)"><g class="m-leaf" style="--d: 8.7s; --delay: 0.9s; --s: 0.75;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(35)" fill="#a2dca2"/></g></g>
+      <g transform="translate(110, 25)"><g class="m-leaf" style="--d: 7.9s; --delay: 1.7s; --s: 0.6;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(-40)" fill="#a2dca2"/></g></g>
+      <g transform="translate(1130, 25)"><g class="m-leaf" style="--d: 8.1s; --delay: 1.9s; --s: 0.6;"><ellipse cx="0" cy="0" rx="9" ry="5.5" transform="rotate(40)" fill="#a2dca2"/></g></g>
+    </g>
+
+    <!-- ══ BRANCH ENDING BUDS ══ -->
+    <g class="heart-glow" filter="url(#hglow)">
+      <!-- Positioned exactly at the 10 target coordinates -->
+      <g id="bud-mem0" class="heart-bud" transform="translate(460, 820) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem1" class="heart-bud" transform="translate(240, 680) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem2" class="heart-bud" transform="translate(1000, 680) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem3" class="heart-bud" transform="translate(140, 440) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem4" class="heart-bud" transform="translate(1100, 440) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem5" class="heart-bud" transform="translate(380, 520) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem6" class="heart-bud" transform="translate(860, 520) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem7" class="heart-bud" transform="translate(320, 240) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem8" class="heart-bud" transform="translate(920, 240) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+      <g id="bud-mem9" class="heart-bud" transform="translate(620, 80) scale(0.4)"><path d="M0-9C0-18-13-18-13-9C-13,0 0,11 0,11C0,11 13,0 13-9C13-18 0-18 0-9Z" fill="#ff80a8"/></g>
+    </g>
+  </svg>
+
+  <!-- Center glow label — positioned above trunk fork -->
+  <div class="center-label" id="centerLabel">
+    <div class="gl-main">Our Beautiful Memories</div>
+    <div class="gl-sub">Every branch holds a memory,<br>every memory holds a smile.</div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       PHOTO FRAMES
+       Hangs directly below target branch coordinates
+       Standard: clamp(180px, 20vw, 220px) (Rebalanced -15% smaller)
+       Rotations randomized between -3deg and +3deg
+  ══════════════════════════════════════════════════ -->
+
+  <!-- 0. ROOT — kaviya.jpeg  x=460, y=820 → 37.1%, 73.2% -->
+  <div class="mem-frame" id="mem0" data-order="0"
+       style="left:37.1%; top:73.2%; width:clamp(180px,20vw,220px); --rot:-2deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya.jpeg" alt="Bus journey">
+      <div class="caption">The journey home. A memory that stayed.</div>
+    </div>
+    <div class="mem-tip">Bus journey during holiday</div>
+  </div>
+
+  <!-- 1. LOWER LEFT — kaviya6  x=240, y=680 → 19.4%, 60.7% (shifted slightly inward on mobile to 20%) -->
+  <div class="mem-frame" id="mem1" data-order="1"
+       style="left:19.4%; top:60.7%; width:clamp(180px,20vw,220px); --rot:3deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya6.jpeg" alt="Food court">
+      <div class="caption">When everything was just beginning.</div>
+    </div>
+    <div class="mem-tip">Early food court days</div>
+  </div>
+
+  <!-- 2. LOWER RIGHT — kaviya1  x=1000, y=680 → 80.6%, 60.7% (shifted slightly inward on mobile to 80%) -->
+  <div class="mem-frame" id="mem2" data-order="2"
+       style="left:80.6%; top:60.7%; width:clamp(180px,20vw,220px); --rot:-3deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya1.jpeg" alt="SNS lawn">
+      <div class="caption">After classes, before goodbye.</div>
+    </div>
+    <div class="mem-tip">SNS lawn after class</div>
+  </div>
+
+  <!-- 3. LEFT MIDDLE — kaviya5  x=140, y=440 → 11.3%, 39.3% (shifted slightly inward on mobile to 16%) -->
+  <div class="mem-frame" id="mem3" data-order="3"
+       style="left:11.3%; top:39.3%; width:clamp(180px,20vw,220px); --rot:2deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya5.jpeg" alt="Class break">
+      <div class="caption">A small break, a lasting memory.</div>
+    </div>
+    <div class="mem-tip">Class cohort break</div>
+  </div>
+
+  <!-- 4. RIGHT MIDDLE — kaviya7  x=1100, y=440 → 88.7%, 39.3% (shifted slightly inward on mobile to 84%) -->
+  <div class="mem-frame" id="mem4" data-order="4"
+       style="left:88.7%; top:39.3%; width:clamp(180px,20vw,220px); --rot:-2deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya7.jpeg" alt="Lawn friends">
+      <div class="caption">The days we all sat together.</div>
+    </div>
+    <div class="mem-tip">Lawn with friends</div>
+  </div>
+
+  <!-- 5. LEFT UPPER — kaviya8  x=380, y=520 → 30.6%, 46.4% (shifted slightly inward on mobile to 32%) -->
+  <div class="mem-frame" id="mem5" data-order="5"
+       style="left:30.6%; top:46.4%; width:clamp(180px,20vw,220px); --rot:1deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya8.jpeg" alt="Evening lawn">
+      <div class="caption">A peaceful evening.</div>
+    </div>
+    <div class="mem-tip">Golden evening lawn</div>
+  </div>
+
+  <!-- 6. RIGHT UPPER — kaviya10  x=860, y=520 → 69.4%, 46.4% (shifted slightly inward on mobile to 68%) -->
+  <div class="mem-frame" id="mem6" data-order="6"
+       style="left:69.4%; top:46.4%; width:clamp(180px,20vw,220px); --rot:-1deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya10.jpeg" alt="Snapchat">
+      <div class="caption">A silly photo, a happy memory.</div>
+    </div>
+    <div class="mem-tip">Snapchat break</div>
+  </div>
+
+  <!-- 7. TOP LEFT — kaviya3  x=320, y=240 → 25.8%, 21.4% (shifted slightly inward on mobile to 24%) -->
+  <div class="mem-frame" id="mem7" data-order="7"
+       style="left:25.8%; top:21.4%; width:clamp(180px,20vw,220px); --rot:2.5deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya3.jpeg" alt="Food court eve">
+      <div class="caption">Ordinary evenings became special.</div>
+    </div>
+    <div class="mem-tip">Food court evening</div>
+  </div>
+
+  <!-- 8. TOP RIGHT — kaviya2  x=920, y=240 → 74.2%, 21.4% (shifted slightly inward on mobile to 76%) -->
+  <div class="mem-frame" id="mem8" data-order="8"
+       style="left:74.2%; top:21.4%; width:clamp(180px,20vw,220px); --rot:-2.5deg;">
+    <div class="mem-string"></div>
+    <div class="photo-wrap" style="height:clamp(180px,20vw,220px);">
+      <img src="../../images/kaviya2.jpeg" alt="Pongal">
+      <div class="caption">One of our happiest celebrations.</div>
+    </div>
+    <div class="mem-tip">Pongal celebration</div>
+  </div>
+
+  <!-- 9. TOP CENTER — kaviya4 ✦ HERO CLIMAX PEAK ✦  x=620, y=80 → 50.0%, 7.14% (Shifted higher for separation) -->
+  <div class="mem-frame special" id="mem9" data-order="9"
+       style="left:50.0%; top:7.14%; width:clamp(200px,26vw,250px); --rot:0deg;">
+    <div class="mem-string"></div>
+    <div class="halo-container">
+      <div class="halo-bg"></div>
+      <div class="photo-wrap" style="height:clamp(200px,26vw,250px);">
+        <img src="../../images/kaviya4.jpeg" alt="Temple visit">
+        <div class="caption">A beautiful beginning to a special day.</div>
+      </div>
+    </div>
+    <div class="mem-tip">Temple visit — her birthday morning 💖</div>
+  </div>
+
+</div><!-- /tree-wrap -->
+
+<!-- ══ FOOTER ══ -->
+<div class="footer-block" id="footerBlock">
+  <div class="footer-hearts">
+    <div id="tw-out"></div>
+  </div>
+  <p class="tagline">Some stories don't end,<br>they simply become beautiful memories.</p>
+  <a href="../../index.html" class="btn-restart">↺ Restart our story</a>
+</div>
+
+<script>
+/* ═══ MOBILE RESPONSIVE SHIFT ═══ */
+(function(){
+  if(window.innerWidth <= 600) {
+    const shifts = {
+      'mem1': '20%',
+      'mem2': '80%',
+      'mem3': '16%',
+      'mem4': '84%',
+      'mem5': '32%',
+      'mem6': '68%',
+      'mem7': '24%',
+      'mem8': '76%'
+    };
+    for(let id in shifts){
+      const el = document.getElementById(id);
+      if(el) el.style.left = shifts[id];
+    }
+  }
+})();
+
+/* ═══ PARTICLES ═══ */
+(function(){
+  const pc = document.getElementById('particles');
+  const cols=['rgba(230,140,200,.45)','rgba(180,120,220,.35)',
+              'rgba(255,182,193,.5)','rgba(255,215,220,.4)','rgba(240,160,210,.4)'];
+  for(let i=0;i<45;i++){
+    const d=document.createElement('div');
+    d.className='pt';
+    const sz=(Math.random()*6+4)+'px';
+    d.style.cssText=`width:${sz};height:${sz};background:${cols[i%cols.length]};`+
+      `left:${Math.random()*100}vw;`+
+      `animation-duration:${10+Math.random()*15}s;`+
+      `animation-delay:${Math.random()*12}s;`+
+      `box-shadow: 0 0 8px ${cols[i%cols.length]};`;
+    pc.appendChild(d);
+  }
+})();
+
+/* ═══ LOCALIZED FOOTER PARTICLES ═══ */
+(function(){
+  const fb = document.getElementById('footerBlock');
+  const cols = ['#ffb6c1','#ff69b4','#d28ac4'];
+  setInterval(() => {
+    const p = document.createElement('div');
+    p.className = 'footer-particle';
+    const sz = (Math.random()*6+5)+'px';
+    const isHeart = Math.random() > 0.4;
+    p.style.width = sz;
+    p.style.height = sz;
+    p.style.left = (Math.random()*80 + 10)+'%';
+    p.style.bottom = '40px';
+    p.style.animationDuration = (3 + Math.random()*3)+'s';
+    
+    if (isHeart) {
+      p.innerHTML = '💖';
+      p.style.fontSize = sz;
+      p.style.background = 'none';
+    } else {
+      p.style.background = cols[Math.floor(Math.random()*cols.length)];
+      p.style.borderRadius = '50%';
+      p.style.boxShadow = `0 0 6px ${p.style.background}`;
+    }
+    
+    fb.appendChild(p);
+    setTimeout(() => p.remove(), 6000);
+  }, 1200);
+})();
+
+/* ═══ CINEMATIC TIMELINE SEQUENCE ═══ */
+const branchParams = {
+  // Trunk & roots (Phase 1) - delay, duration
+  'branch-trunk-1': [0.2, 1.4],
+  'branch-trunk-2': [0.2, 1.4],
+  'branch-trunk-3': [0.5, 1.2],
+  'branch-trunk-4': [0.5, 1.2],
+  
+  // Main Photo Paths (Phase 2 & 3)
+  'branch0': [1.4, 0.8], // mem0 (beginning)
+  'branch1': [1.8, 1.0], // mem1 (beginning)
+  'branch2': [1.8, 1.0], // mem2 (beginning)
+  
+  'branch3': [2.4, 1.0], // mem3 (middle)
+  'branch4': [2.4, 1.0], // mem4 (middle)
+  'branch5': [2.8, 1.0], // mem5 (middle)
+  'branch6': [2.8, 1.0], // mem6 (middle)
+  
+  'branch7': [3.4, 1.0], // mem7 (upper)
+  'branch8': [3.4, 1.0], // mem8 (upper)
+  'branch9': [4.0, 1.2]  // mem9 (peak climax)
+};
+
+const paths = document.querySelectorAll('.branch-draw');
+paths.forEach(p => {
+  const d = p.getAttribute('d');
+  const id = p.getAttribute('id');
+  let delay = 0.2;
+  let duration = 1.2;
+
+  if (id && branchParams[id]) {
+    delay = branchParams[id][0];
+    duration = branchParams[id][1];
+  } else {
+    // Stagger decorative foliage based on vertical Y position
+    const yCoords = (d.match(/[-+]?[0-9]*\.?[0-9]+/g) || [])
+      .map(Number)
+      .filter((_, idx) => idx % 2 === 1);
+    if (yCoords.length > 0) {
+      const minY = Math.min(...yCoords);
+      const maxY = Math.max(...yCoords);
+      const avgY = (minY + maxY) / 2;
+      delay = 0.2 + ((1120 - avgY) / 1120) * 3.6;
+      duration = 1.0 + (yCoords.length * 0.04);
+    }
+  }
+
+  const len = p.getTotalLength ? p.getTotalLength() : 3000;
+  p.style.strokeDasharray = len;
+  p.style.strokeDashoffset = len;
+  p.style.animation = `drawBranch ${duration}s ${delay}s cubic-bezier(.4,0,.2,1) forwards`;
+});
+
+// Trigger Leaves Reveal (Phase 4)
+setTimeout(() => {
+  const leaves = document.querySelectorAll('.m-leaf');
+  leaves.forEach(l => l.classList.add('leaf-active'));
+}, 3200);
+
+/* Staggered bottom-up photo reveals matching branch drawing completion (Phases 5-8) */
+const photoReveals = [
+  { id: 'mem0', time: 3600 }, // Lower inner (Beginning)
+  { id: 'mem1', time: 4200 }, // Lower outer (Beginning)
+  { id: 'mem2', time: 4200 }, // Lower outer (Beginning)
+  { id: 'mem3', time: 4800 }, // Middle outer (Middle)
+  { id: 'mem4', time: 4800 }, // Middle outer (Middle)
+  { id: 'mem5', time: 5400 }, // Middle inner (Middle)
+  { id: 'mem6', time: 5400 }, // Middle inner (Middle)
+  { id: 'mem7', time: 6000 }, // Upper (Upper)
+  { id: 'mem8', time: 6000 }, // Upper (Upper)
+  { id: 'mem9', time: 6800 }  // Birthday Temple peak (Climax)
+];
+
+photoReveals.forEach(r => {
+  setTimeout(() => {
+    const el = document.getElementById(r.id);
+    if (el) el.classList.add('visible');
+    const bud = document.getElementById('bud-' + r.id);
+    if (bud) bud.classList.add('bud-active');
+  }, r.time);
+});
+
+/* Center Label Reveal (Phase 9) */
+const cl = document.getElementById('centerLabel');
+cl.style.opacity = '0';
+cl.style.transition = 'opacity 1.6s ease';
+setTimeout(() => cl.style.opacity = '1', 7600);
+
+/* Typewriter Footer starts typing (Phase 10) */
+const lines = ['Thank you for being part of my life 💖', 'Take care always…'];
+const tw = document.getElementById('tw-out');
+let li = 0, ci = 0;
+
+function type() {
+  tw.classList.add('typing');
+  if (li >= lines.length) {
+    tw.classList.remove('typing');
+    // Append a small single-pulsing heart after typing completes
+    const h = document.createElement('span');
+    h.className = 'ending-heart';
+    h.innerHTML = '💖';
+    tw.appendChild(h);
+    return;
+  }
+  if (ci < lines[li].length) {
+    tw.innerHTML += lines[li][ci++];
+    setTimeout(type, 85);
+  } else {
+    li++;
+    ci = 0;
+    if (li < lines.length) {
+      tw.innerHTML += '<br>';
+      setTimeout(type, 1300);
+    } else {
+      tw.classList.remove('typing');
+      const h = document.createElement('span');
+      h.className = 'ending-heart';
+      h.innerHTML = '💖';
+      tw.appendChild(h);
+    }
+  }
+}
+setTimeout(type, 8400);
+</script>
+</body>
+</html>
